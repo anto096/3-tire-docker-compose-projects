@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: testdb
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: yourpassword
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
+    networks:
+      - app_net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    container_name: app-tier
+    restart: always
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_USER: admin
+      DB_PASSWORD: yourpassword
+      DB_NAME: testdb
+    ports:
+      - "5000:5000"
+    networks:
+      - app_net
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: web-tier
+    restart: always
+    depends_on:
+      - app
+    environment:
+      APP_TIER_URL: http://app:5000
+    ports:
+      - "8080:80"
+    networks:
+      - app_net
+
+volumes:
+  db_data:
+
+networks:
+  app_net:
+    driver: bridge
